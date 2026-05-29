@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生成 config.yaml 文件</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+        form {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 10px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 20px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 15px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        #yamlOutput {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+            white-space: pre; /* 允许格式化 */
+        }
+    </style>
+</head>
+<body>
+    <h1>生成 config.yaml 文件</h1>
+    <form id="configForm">
+        <label for="configType">选择配置类型：</label>
+        <select id="configType" name="configType" required>
+            <option value="" disabled selected>请选择配置类型</option>
+            <option value="server">Server 配置</option>
+            <option value="agent">Agent 配置</option>
+        </select>
+
+        <div id="serverConfig" class="configFields" style="display:none;">
+            <h3>Server 配置</h3>
+            <label for="tlsSAN">TLS SAN（以逗号分隔）：</label>
+            <input type="text" id="tlsSAN" name="tlsSAN" value="" required>
+
+            <label for="serviceNodePortRange">Service Node Port Range：</label>
+            <input type="text" id="serviceNodePortRange" name="serviceNodePortRange" value="3000-50000" required>
+
+            <label for="serverToken">Token：</label>
+            <input type="text" id="serverToken" name="serverToken" value="" required>
+
+            <label for="nodeTaint">Node Taint（以逗号分隔）：</label>
+            <input type="text" id="nodeTaint" name="nodeTaint" value="node-role.kubernetes.io/control-plane:NoSchedule" required>
+
+            <label for="nodeName">节点名称：</label>
+            <input type="text" id="nodeName" name="nodeName" value="master-1" required>
+
+            <label for="nodeLabel">节点标签（以逗号分隔）：</label>
+            <input type="text" id="nodeLabel" name="nodeLabel" value="master=true" required>
+
+            <label for="nodeIP">节点 IP（以逗号分隔）：</label>
+            <input type="text" id="nodeIP" name="nodeIP" value="" required>
+
+            <label for="nodeExternalIP">节点外部 IP（以逗号分隔）：</label>
+            <input type="text" id="nodeExternalIP" name="nodeExternalIP" value="" required>
+        </div>
+
+        <div id="agentConfig" class="configFields" style="display:none;">
+            <h3>Agent 配置</h3>
+            <label for="agentToken">Token：</label>
+            <input type="text" id="agentToken" name="agentToken" value="" required>
+
+            <label for="agentServer">Server 地址（以逗号分隔）：</label>
+            <input type="text" id="agentServer" name="agentServer" value="" required>
+
+            <label for="agentNodeName">节点名称：</label>
+            <input type="text" id="agentNodeName" name="agentNodeName" value="" required>
+
+            <label for="agentNodeLabel">节点标签（以逗号分隔）：</label>
+            <input type="text" id="agentNodeLabel" name="agentNodeLabel" value="" required>
+
+            <label for="agentNodeIP">节点 IP（以逗号分隔）：</label>
+            <input type="text" id="agentNodeIP" name="agentNodeIP" value="" required>
+
+            <label for="agentNodeExternalIP">节点外部 IP（以逗号分隔）：</label>
+            <input type="text" id="agentNodeExternalIP" name="agentNodeExternalIP" value="" required>
+        </div>
+
+        <button type="submit">生成 Config</button>
+    </form>
+
+    <h2>生成的 config.yaml 内容：</h2>
+    <div id="yamlOutput"></div>
+    <button id="copyButton" style="display:none;">复制到剪贴板</button>
+
+    <script>
+        document.getElementById('configType').addEventListener('change', function() {
+            const selectedType = this.value;
+            document.getElementById('serverConfig').style.display = selectedType === 'server' ? 'block' : 'none';
+            document.getElementById('agentConfig').style.display = selectedType === 'agent' ? 'block' : 'none';
+        });
+
+        document.getElementById('configForm').addEventListener('submit', function(event) {
+            event.preventDefault(); // 阻止表单默认提交
+
+            const configType = document.getElementById('configType').value;
+            let yamlContent = '';
+
+            if (configType === 'server') {
+                const tlsSAN = document.getElementById('tlsSAN').value.split(',');
+                const serviceNodePortRange = document.getElementById('serviceNodePortRange').value;
+                const serverToken = document.getElementById('serverToken').value;
+                const nodeTaint = document.getElementById('nodeTaint').value.split(',');
+                const nodeName = document.getElementById('nodeName').value;
+                const nodeLabel = document.getElementById('nodeLabel').value.split(',');
+                const nodeIP = document.getElementById('nodeIP').value.split(',');
+                const nodeExternalIP = document.getElementById('nodeExternalIP').value.split(',');
+
+                yamlContent = `
+# Server 配置
+tls-san:
+  - ${tlsSAN.join('\n  - ')}
+service-node-port-range: "${serviceNodePortRange}"
+token: "${serverToken}"
+node-taint:
+  - ${nodeTaint.join('\n  - ')}
+node-name: "${nodeName}"
+node-label:
+  - ${nodeLabel.join('\n  - ')}
+node-ip:
+  - ${nodeIP.join('\n  - ')}
+node-external-ip:
+  - ${nodeExternalIP.join('\n  - ')}
+                `.trim();
+            } else if (configType === 'agent') {
+                const agentToken = document.getElementById('agentToken').value;
+                const agentServer = document.getElementById('agentServer').value.split(',');
+                const agentNodeName = document.getElementById('agentNodeName').value;
+                const agentNodeLabel = document.getElementById('agentNodeLabel').value.split(',');
+                const agentNodeIP = document.getElementById('agentNodeIP').value.split(',');
+                const agentNodeExternalIP = document.getElementById('agentNodeExternalIP').value.split(',');
+
+                yamlContent = `
+# Agent 配置
+token: "${agentToken}"
+server:
+  - ${agentServer.join('\n  - ')}
+node-name: "${agentNodeName}"
+node-label:
+  - ${agentNodeLabel.join('\n  - ')}
+node-ip:
+  - ${agentNodeIP.join('\n  - ')}
+node-external-ip:
+  - ${agentNodeExternalIP.join('\n  - ')}
+                `.trim();
+            }
+
+            // 显示生成的 YAML 内容
+            const yamlOutput = document.getElementById('yamlOutput');
+            yamlOutput.textContent = yamlContent; // 使用 textContent 以保持格式
+
+            // 显示复制按钮
+            const copyButton = document.getElementById('copyButton');
+            copyButton.style.display = 'inline-block';
+
+            // 绑定复制按钮事件
+            copyButton.onclick = function() {
+                // 复制内容到剪贴板
+                navigator.clipboard.writeText(yamlContent).then(function() {
+                    alert('已复制到剪贴板！');
+                }, function(err) {
+                    alert('复制失败!', err);
+                });
+            };
+        });
+    </script>
+</body>
+</html>
